@@ -1,0 +1,8 @@
+{% extends "base.html" %}
+{% load i18n socialaccount%}
+{% block content %}
+
+<h1> SIGN IN </h1>
+<a href="{% provider_login_url 'google' %}"> Continue with google </a>
+
+{% endblock %}

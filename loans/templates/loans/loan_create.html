@@ -1,0 +1,525 @@
+{%  extends "base.html"    %}
+{%  block content   %}
+
+<div class="container-fluid mt-4">
+    <div class="row">
+        <div class="col-12 col-md-6">
+            <div class="card shadow mb-6">
+                <form method="post" onsubmit="onsave()">
+                    {% csrf_token %}
+                    <h1 style="padding-left: 10px;" class="mt-3"><b> Add New Loan </b></h1>
+                    <fieldset class="mb-6">
+                        <legend class="form-level">
+                            <b style="padding-left: 10px; font-size:30px;"> Loan Type </b>
+                            <div class="d-flex gap-4 flex-wrap">
+                                <!-- First Option (Home Loan) -->
+                                <div class="card shadow mb-6 mt-3 ms-2 div-radio-class" id="label_home">
+                                <label class="form-check-label text-center" title="Home Loan">
+                                    <input type="radio" name="loan_type" id="loan_type_home" value="home" class="form-check-input d-none" {% if form.loan_type.value == 'home'%} checked {% endif %}>
+                                    <div class="icon-chooser">
+                                        <i class="bi bi-house-door-fill fs-1 text-primary"></i>
+                                        <h5> Home </h5>
+                                    </div>
+                                </label>
+                                </div>
+                                <!-- Second Option (Car Loan) -->
+                                 <div class="card shadow mb-6 mt-3 div-radio-class" id="label_car">
+                                <label class="form-check-label text-center" title="Car Loan">
+                                    <input type="radio" name="loan_type" id="loan_type_car" value="car" class="form-check-input d-none" {% if form.loan_type.value == 'car'%} checked {% endif %}>
+                                    <div class="icon-chooser">
+                                        <i class="bi bi-car-front-fill fs-1 text-success"></i>
+                                        <h5> Car </h5>
+                                    </div>
+                                </label>
+                                </div>
+                                <!-- Third Option (Personal Loan) -->
+                                 <div class="card shadow mb-6 mt-3 div-radio-class" id="label_personal">
+                                <label class="form-check-label text-center" title="Personal Loan">
+                                    <input type="radio" name="loan_type" id="loan_type_personal" value="personal" class="form-check-input d-none" {% if form.loan_type.value == 'personal'%} checked {% endif %}>
+                                    <div class="icon-chooser">
+                                        <i class="bi bi-file-earmark-person-fill fs-1 text-danger"></i>
+                                        <h5 style="margin-top: 5px;"> Personal </h5>
+                                    </div>
+                                </label>
+                                </div>
+                                <!-- Fourth Option (Credit Card Loan) abbriviation is cc -->
+                                 <div class="card shadow mb-6 mt-3 div-radio-class" id="label_cc">
+                                <label class="form-check-label text-center" title="Cc Loan">
+                                    <input type="radio" name="loan_type" id="loan_type_cc" value="credit" class="form-check-input d-none" {% if form.loan_type.value == 'credit'%} checked {% endif %}>
+                                    <div class="icon-chooser">
+                                        <i class="bi bi-credit-card-fill fs-1 text-warning"></i>
+                                        <h5 style="margin-top: 5px;"> Credit </h5>
+                                    </div>
+                                </label>
+                                </div>
+                                <!-- Other Loan -->
+                                 <div class="card shadow mb-6 mt-3 div-radio-class" id="label_other">
+                                <label class="form-check-label text-center" title="Other Loan">
+                                    <input type="radio" name="loan_type" id="loan_type_other" value="other" class="form-check-input d-none" {% if form.loan_type.value == 'other'%} checked {% endif %}>
+                                    <div class="icon-chooser">
+                                        <i class="bi bi-question-circle-fill fs-1 text-secondary"></i>
+                                        <h5 style="margin-top: 5px;"> Other </h5>
+                                    </div>
+                                </label>
+                                </div>
+                                <!-- End of All Loan Listings -->
+                                 <p class="fs-6 mb-3 ms-3 text-muted"> Pick Your Loan Type to Get Started! </p>
+                            </div>
+                        </legend>
+                    </fieldset>
+                    <!-- Sliders to change the values -->
+                     <!-- Principal Slider -->
+                     <div class="mb-4">
+                        <div class="d-flex align-items-center gap-3 mb-3">
+                            <i class="bi bi-coin fs-4 ms-3 text-muted "></i>
+                            <span class="fs-5 fw-semibold text-dark" data-bs-toggle="tooltip" title="The principal amount is the original amount of money borrowed from a lender, such as a loan" data-bs-placement="top"> Principal ({{symbol}}) : </span>
+                            <input type="number" id="principalInput" class="form-control form-control-md w-25" name="principal"
+                                min="1000" max="500000000" step="1000"
+                                value="{{form.principal.value | default:50000}}"
+                                onchange="updateSlider(this.value, 'principal')">
+                        </div>
+                        <input type="range" id="principalSlider" class="form-range styled-slider w-75 ms-3" min="1000" max="500000000" step="1000"
+                        value="{{form.principal.value | default:50000}}" oninput="updateInput(this.value, 'principal')">
+                        <div class="invalid-feedback ms-3">
+                            Please enter a value between {{symbol}}1,000 and {{symbol}}500,000,000.
+                        </div>
+                     </div>
+                    <!-- Interest Rate Slider -->
+                     <div class="mb-4">
+                        <div class="d-flex align-items-center gap-3 mb-3">
+                            <i class="bi bi-percent fs-4 ms-3 text-muted"></i>
+                            <span class="fs-5 fw-semibold text-dark" data-bs-toggle="tooltip" data-bs-placement="left" title="An interest rate is the percentage charged for borrowing money, or the return earned for saving or lending money">Annual Interest Rate (%) : </span>
+                            <input type="number" id="interestrateInput" class="form-control form-control-md w-25" name="interest"
+                                min="0" max="35" step="0.01"
+                                value="{{ form.interest.value | default:7.5}}"
+                                onchange="updateSlider(this.value, 'interestrate')">
+                        </div>
+                        <input type="range" id="interestrateSlider" class="form-range styled-slider w-75 ms-3" min="0" max="35" step="0.01"
+                        value="{{ form.interest.value | default:7.5}}" oninput="updateInput(this.value, 'interestrate')">
+                        <div class="invalid-feedback ms-3">
+                            Please enter a value between 1% and 35%.
+                        </div>
+                     </div>
+                     <!-- Tensure (months) -->
+                      <div class="mb-4">
+                        <div class="d-flex align-items-center gap-3 mb-3">
+                            <i class="bi bi-calendar fs-5 ms-3 text-muted"></i>
+                            <span class="fs-5 fw-semibold text-dark" data-bs-toggle="tooltip" data-bs-placement="bottom" title="The tenure of a loan is the period of time over which a borrower is expected to repay the entire loan amount"> Tenure (months) : </span>
+                            <input type="number" id="monthsInput" class="form-control form-control-md w-25" name="tenure"
+                                min="1" max="360" step="1"
+                                value="{{form.tenure.value | default:120}}"
+                                onchange="updateSlider(this.value, 'months')">
+                        </div>
+                        <input type="range" id="monthsSlider" class="form-range styled-slider w-75 ms-3" min="1" max="360" step="1"
+                        value="{{form.tenure.value | default:120}}" oninput="updateInput(this.value, 'months')">
+                        <div class="invalid-feedback ms-3">
+                            Please enter a value between 1 month and 360 months.
+                        </div>
+                     </div>
+                    {% comment %} Button {% endcomment %}
+                    <div class="mb-4">
+                        <button class="btn btn-primary mt-3 ms-3" type="button" onclick="onsave()"> Save </button>
+                        <button class="btn btn-danger mt-3 ms-3"> Clear </button>
+                    </div>
+                </form>
+
+                <div class="col-12">
+                    <div class="col-md-3">
+                        <button class="btn btn-secondary mb-3 ms-3" onClick="getValuesAndCalculate()"> Calculate </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-12 col-md-6">
+            <div class="card shadow mb-6" style="border: 2px grey; min-height: 500px;">
+                <div class="col-md-6">
+                    <div class="fs-6 ms-2"><strong> <span id="display_emi"></span></strong></div>
+                    <div class="fs-6 ms-2"><strong> <span id="display_total_interest"></span></strong> </div>
+                    <div class="fs-6 ms-2"><strong> <span id="display_repayment_amount"></span></strong></div>
+                </div>
+                <br>
+                <br>
+            <div class="row">
+                <div class="col-md-6">
+                    <canvas id="PieChart" height="140" width="140"></canvas>
+                </div>
+                <div class="col-md-6">
+                    <canvas id="StackedBarChart" height="140" width="140"></canvas>
+                </div>
+            </div>
+            <br>
+            <br>
+            
+            <button id="amortizationButton" class="btn btn-sm btn-link" type="button" data-bs-toggle="collapse" style="display:none;" data-bs-target="#amortizationSnippet" aria-expanded='false'>
+                View Amortization Schedule
+            </button>
+            <div class="collapse mt-3" id="amortizationSnippet">
+                <div class="table-responsive" style="max-height:300px; overflow-y:auto;">
+                    <table class="table table-striped table-bordered mb-0 table-sm">
+                    <thead class="table-light">
+                        <tr>
+                        <th>Month</th>
+                        <th>Principal ({{ symbol }})</th>
+                        <th>Interest({{symbol}})</th>
+                        <th>Outstanding Principal ({{ symbol }})</th>
+                        </tr>
+                    </thead>
+                    <tbody id="amortiBody"></tbody>
+                    </table>
+                </div>
+            </div>
+
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" id="successModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content text-center p-4">
+      <div class="modal-header">
+        <h4 class="modal-title">Loan Saved</h4>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body">
+        <h5 class="mb-3">Your loan has been saved successfully!</h5>
+        <p class="text-muted mb-4">You will be redirected towards the loan list to view all your loans</p>
+        <div class="d-flex justify-content-center gap-3">
+          <button class="btn btn-primary" id="confirmSuccessBtn"> OK </button>
+          <button class="btn btn-secondary" data-bs-dismiss="modal"> Cancel </button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+{% comment %} CSS CODE {% endcomment %}
+<style>
+.form-check-label {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    width: 115px;
+    height: 110px;
+    border-radius: 12px;
+    background-color: #f8fbff;
+    padding: 12px;
+    cursor: pointer;
+    transition: all 0.2s ease-in-out;
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.06);
+    text-align: center;
+}
+
+.form-check-label:hover {
+    background-color: #e9f1fb;
+    transform: translateY(-2px);
+    box-shadow: 0 4px 10px rgba(0, 0, 0, 0.08);
+}
+
+{% comment %} .form-check-input:checked + .icon-chooser{
+    background-color: #c0d5eeff; 
+    border: 1px solid #749ed1ff;
+} {% endcomment %}
+
+input[type=range].styled-slider {
+  width: 100%;
+  height: 6px; 
+  background: #e9ecef;
+  border-radius: 3px;
+  padding: 0;
+  margin: 0;
+}
+
+input[type=range].styled-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 12px;  
+  height: 12px;
+  border-radius: 50%;
+  background: #007bff;
+  cursor: pointer;
+  margin-top: -3px; 
+}
+
+input[type="range"]::-webkit-slider-runnable-track {
+  background-color: #d6e0f5;
+}
+.selected-radio {
+    background-color: #eec0c0ff !important;
+    border: 1px solid #749ed1ff !important;
+}
+</style>
+
+{% comment %} Java Script Code {% endcomment %}
+<script>
+var tooltipTriggerList = [].slice.call(document.querySelectorAll('[data-bs-toggle="tooltip"]'))
+var tooltipList = tooltipTriggerList.map(function (tooltipTriggerEl) {
+  return new bootstrap.Tooltip(tooltipTriggerEl)
+})
+
+var is_everything_okay = true;
+
+let stackedBarChartInstance = null;
+let pieChartInstance = null;
+
+    function updateInput(value, type) {
+    const input = document.getElementById(`${type}Input`);
+    const slider = document.getElementById(`${type}Slider`);
+    const feedback = input.parentElement.parentElement.querySelector('.invalid-feedback');
+
+    const min = Number(slider.min);
+    const max = Number(slider.max);
+    const val = Number(value);
+
+    if (isNaN(val) || val < min || val > max) {
+        input.classList.add('is-invalid');
+        feedback.style.display = 'block';
+        is_everything_okay = false;
+        return;
+    }
+
+    input.classList.remove('is-invalid');
+    feedback.style.display = 'none';
+    input.value = val;
+    slider.value = val;
+    is_everything_okay = true;
+}
+
+function updateSlider(value, type) {
+    const input = document.getElementById(`${type}Input`);
+    const slider = document.getElementById(`${type}Slider`);
+    const feedback = input.parentElement.parentElement.querySelector('.invalid-feedback');
+
+    const min = Number(input.min);
+    const max = Number(input.max);
+    const val = Number(value);
+
+    if (isNaN(val) || val < min || val > max) {
+        input.classList.add('is-invalid');
+        feedback.style.display = 'block';
+        is_everything_okay = false;
+        return;
+    }
+
+    input.classList.remove('is-invalid');
+    feedback.style.display = 'none';
+    slider.value = val;
+    input.value = val;
+    is_everything_okay = true;
+}
+
+document.addEventListener('DOMContentLoaded', ()=>{
+    const radioInputs = document.querySelectorAll('input[name="loan_type"]');
+    radioInputs.forEach(radio => {
+        radio.addEventListener('click', ()=>{
+            document.querySelectorAll('.div-radio-class').forEach(el=>{
+                el.classList.remove('selected-radio');
+            })
+            if (radio.checked) {
+                const parent_div = radio.parentElement.parentElement;
+                parent_div.classList.add('selected-radio');
+                console.log(parent_div);
+            }
+        })
+    })
+    document.querySelectorAll('input[name="loan_type"]:checked').forEach(radio => {
+        radio.parentElement.parentElement.classList.add('selected-radio');
+    })
+    console.log(radioInputs);
+})
+
+function getValuesAndCalculate() {
+    if (is_everything_okay == false) {
+        return;
+    }
+    var principal = document.getElementById('principalInput').value;
+    var interest_rate = document.getElementById('interestrateInput').value;
+    const tenure = document.getElementById('monthsInput').value;
+    const EMI = calculateEMI(principal, interest_rate/1200, tenure).toFixed(2);
+    const total_interest_paid = calculateTotalInterestPaid(principal, tenure, EMI);
+    document.getElementById('display_emi').innerText = `Monthly EMI: {{symbol}}${EMI}`;
+    document.getElementById('display_total_interest').innerText = `Total Interest Paid: {{symbol}}${total_interest_paid}`;
+    document.getElementById('display_repayment_amount').innerText = `Total Repayment Amound: {{symbol}}${EMI*tenure}`;
+    display_pie_chart(principal, total_interest_paid);
+    display_stacked_bar_chart();
+    document.getElementById('amortizationButton').style.display = 'block';
+    renderAmortization(principal, interest_rate, tenure, EMI);
+}
+
+function display_pie_chart(principal, interest) {
+    var myContext = document.getElementById("PieChart").getContext('2d');
+    var xValues = ["Principal", "Interest Paid"];
+    var yValues = [principal, interest];
+    var barColors = [
+    "#b91d47",
+    "#00aba9",  
+    ];
+
+    if (pieChartInstance) {
+        pieChartInstance.destroy();
+        pieChartInstance = null;
+    }
+
+    pieChartInstant  = new Chart(myContext, {
+    type: "doughnut",
+    data: {
+        labels: xValues,
+        datasets: [{
+        backgroundColor: barColors,
+        data: yValues
+        }]
+    },
+    options: {
+        title: {
+        display: true,
+        text: "Principal vs Total Interest Paid"
+        }
+    }
+    });
+}
+
+function display_stacked_bar_chart() {
+    var principal = document.getElementById('principalInput').value;
+    var interest_rate = document.getElementById('interestrateInput').value;
+    const tenure = document.getElementById('monthsInput').value;
+    let EMI = Math.round(calculateEMI(principal, interest_rate/1200, tenure)).toFixed(2)
+
+    const out_principal = []
+    const interest_paid = []
+    const year_labels = []
+    var total_money_paid = []
+    var temp_principal = 0
+    var temp_interest = 0
+    var temp_total_money = 0
+    let cumulative_total = 0
+    var j = 1
+    
+    for(let i=1; i<=tenure; i++) {
+        const interest = principal*(interest_rate/1200);
+        const principal_part = EMI - interest;
+        temp_principal = temp_principal + principal_part;
+        temp_interest = temp_interest + interest;
+        principal = principal-principal_part;
+
+        if(i % 12 == 0) {
+            temp_total_money = temp_principal + temp_interest;
+            cumulative_total += temp_total_money
+
+            out_principal.push(temp_principal.toFixed(2));
+            interest_paid.push(temp_interest.toFixed(2));
+            year_labels.push("Year " + j++) 
+
+            total_money_paid.push(cumulative_total.toFixed(2))
+            temp_principal = 0;
+            temp_interest = 0;
+        }
+    }
+
+    var myContext = document.getElementById("StackedBarChart").getContext('2d');
+
+    if (stackedBarChartInstance) {
+        stackedBarChartInstance.destroy();
+        stackedBarChartInstance = null;
+    }
+
+    stackedBarChartInstance = new Chart(myContext, {
+            type: 'bar',
+            data: {
+                labels: year_labels,
+                datasets: [{
+                    label: 'Principal Amount in {{symbol}}',
+                    backgroundColor: "blue",
+                    data: out_principal,
+                }, {
+                    label: 'Interest Amount in {{symbol}}',
+                    backgroundColor: "red",
+                    data: interest_paid,
+                }],
+            },
+            options: {
+                plugins: {
+                    title: {
+                        display: true,
+                        text: 'Principal Paid vs Interest Paid over Tenure'
+                    }
+                },
+                responsive : true,
+                maintainAspectRatio : false,
+                scales: {
+                    xAxes: [{
+                        stacked: true
+                    }],
+                    yAxes: [{
+                        stacked: true
+                    }]
+                }
+            }
+        });
+}
+
+function calculateEMI(principal, interest_rate, tenure) {
+    if (tenure <= 0) {
+        return 0;
+    } 
+    if (interest_rate == 0) {
+        return principal/tenure;
+    }
+    const EMI = Math.round((principal * interest_rate * Math.pow(1+interest_rate,tenure))/(Math.pow(1+interest_rate,tenure) - 1));
+    return EMI;
+}
+
+function calculateTotalInterestPaid(principal, tenure, emi) {
+    if (tenure <= 0) {
+        return 0;
+    } 
+
+    if (emi <= 0) {
+        return 0;
+    }
+
+    var total_interest_paid = Math.round((emi*tenure) - principal);
+    return total_interest_paid;
+}
+
+
+{% comment %} Amortization Schedule {% endcomment %}
+function renderAmortization(principal, interest_rate, tenure, EMI) {
+    const tbody = document.getElementById("amortiBody");
+    tbody.innerHTML = "";
+
+    const monthlyRate = interest_rate/1200;
+    let outstanding = principal;
+
+    for (let month=1; month <= tenure; month++){
+        if(outstanding <= 0) break;
+
+        const interest_part = +(outstanding*monthlyRate).toFixed(2);
+        const principal_part = +(EMI-interest_part).toFixed(2);
+        outstanding = +(outstanding-principal_part).toFixed(2);
+
+        const row = `
+        <tr>
+            <td>${month}</td>
+            <td>${principal_part}</td>
+            <td>${interest_part}</td>
+            <td>${outstanding}</td>
+        </tr>`;
+
+        tbody.insertAdjacentHTML("beforeend", row);
+    }
+}
+
+function onsave() {
+    const modal = new bootstrap.Modal(document.getElementById('successModal'));
+    modal.show();
+} 
+
+document.getElementById('confirmSuccessBtn').addEventListener('click', () => {
+  const form = document.querySelector("form");
+    if (form) {
+        form.requestSubmit();
+    }
+});
+
+</script>
+{%  endblock   %}

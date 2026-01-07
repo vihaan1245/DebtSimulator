@@ -1,0 +1,80 @@
+<html>
+    <head>
+        <title> DebtWise </title>
+        <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.7/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-LN+7fdVzj6u52u30Kp6M/trliBMCMKTyK833zpbD+pXdCLuTusPj697FH4R/5mcr" crossorigin="anonymous">
+        <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.13.1/font/bootstrap-icons.min.css">
+        <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+        <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.7/dist/js/bootstrap.bundle.min.js" integrity="sha384-ndDqU0Gzau9qJ1lfW4pNLlhNTkCfHzAVBReH9diLvGRem5+R9g2FzA8ZGN954O5Q" crossorigin="anonymous"></script>
+        <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/2.9.4/Chart.js"> </script>
+    </head>
+    <body>
+        <nav class="navbar navbar-expand-lg navbar-dark bg-primary">
+            <div class="container-fluid">
+                <a class="navbar-brand"> <i class="bi bi-graph-up"> </i> DebtWise </a>
+                <div class="collapse navbar-collapse" id="nav">
+                    <ul class="navbar-nav me-auto">
+                        <li class="nav-item"> <a class='nav-link' href="/loans/"> Loans </a>  </li>
+                        <li class="nav-item"> <a class='nav-link' href="/loans/create/"> Loan Create </a>  </li>
+                    </ul>
+                <ul class="navbar-nav ms-auto align-items-center"> Currency
+                    <li class="nav-item dropdown me-2">
+                    <a class="nav-link dropdown-toggle" href="#" role="button" data-bs-toggle="dropdown" area-expanded="false" title="Change Currency">
+                        <span class="me-1"> {{Currency_symbol}}
+                        </span>
+                        <span class="text-uppercase sm"> {{Currency_code}}
+                        </span>
+                     </a> 
+                    <ul class="dropdown-menu dropdown-menu-end">
+                        {% for code,symbol in Currency_options %}
+                        <li> 
+                            <a class="dropdown-item d-flex justify-content-between align-items-center" href="{% url 'loans:set_currency' %}?code={{code}}&next={{request.get_full_path|urlencode}}"> 
+                            <span class="me-3"> {{symbol}}
+                            </span>
+                            <span class="text-muted small"> {{code}}
+                            </span>
+                            </a> 
+                        </li>
+                        {% endfor %}
+                    </ul>
+                    </li>
+                    {% load socialaccount %}
+                    {% if user.is_authenticated%}
+                    <li class="nav-item">
+                        <span class="navbar-text me-2">Hi, {{ user.username }}</span>
+                    </li>
+                    <li class="nav-item">
+                        <form method="post" action="{% url 'account_logout' %}" class="d-inline">
+                        {% csrf_token %}
+                        <button type="submit" class="nav-link btn btn-link p-0">Logout</button>
+                        </form>
+                    </li>
+                    {% else %}
+                    <li class="nav-item">
+                        <a class="nav-link" href="{% url 'account_login' %}">Login</a>
+                    </li>
+                    {% endif%}
+                </ul>
+                </div>
+            </div>
+        </nav>
+    {% comment %} <div class="">
+        <ul class="">
+            {% for code, symbol in Currency_options %}
+            <li> 
+                <span> 
+                {{code}}
+                </span> 
+                <span>
+                    {{symbol}}
+                </span>
+            </li>
+            {% endfor %}
+        </ul>
+    </div> {% endcomment %}
+    <div>
+            {%  block content  %}     {%  endblock  %}
+            {% comment %} <h1> Vihaan </h1> {% endcomment %}
+    </div>
+    </body>
+
+</html>

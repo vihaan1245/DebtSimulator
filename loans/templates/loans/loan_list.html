@@ -1,0 +1,283 @@
+{% extends "base.html" %}
+{% block content %}
+
+<div class="container-fluid mt-4">
+  <div class="row g-4 mb-4 justify-content">
+    <div class="col-sm-6 col-md-4">
+      <div class="card text-white bg-primary h-100">
+        <div class="card-body">
+          <h6> TOTAL PRINCIPAL </h6>
+          <h4> {{ symbol }}{{ total_principal|floatformat:2 }}</h4>
+        </div>
+      </div>
+    </div>
+
+    <div class="col-sm-6 col-md-4">
+      <div class="card text-white bg-success h-100">
+        <div class="card-body">
+          <h6> AVERAGE INTEREST RATE </h6>
+          <h4> {{ avg_rate|floatformat:2 }}%</h4>
+        </div>
+      </div>
+    </div>
+
+    <div class="col-sm-6 col-md-4">
+      <div class="card text-white bg-warning h-100">
+        <div class="card-body">
+          <h6> ACTIVE LOANS </h6>
+          <h4>{{ active_loans }}</h4>
+        </div>
+      </div>
+    </div>
+  </div>
+
+<div class="card shadow p-3 mb-5 bg-body-tertiary rounded">
+  <div class="card-body">
+    <div class="d-flex flex-wrap justify-content-between align-items-center mb-3">
+      <div class="d-flex align-items-center mb-2">
+        <input type="text" placeholder="Search Loans.. " id="search_loan" class="form control form-control-sm me-2">
+      </div>
+
+      <div class="btn-group mb-2 d-flex" style="margin-left:20px" role="group">
+        <button id="tableToggle" type="button" class="btn btn-outline secondary btn-sm active"> Table </button>
+        <button id="cardToggle" type="button" class="btn btn-outline secondary btn-sm "> Cards </button>
+      </div>
+
+      <div class="ms-auto d-flex">
+        <button onclick="exportCSV()" class="btn btn-outline-info btn-sm me-2"> Export CSV </button>
+        <a href="{% url 'loans:loan_create' %}" class="btn btn-primary d-flex align-items-center justify-content-center" title="Add New Loan"> 
+          <i class="bi bi-plus-lg"></i> 
+        </a>
+      </div>
+    </div>
+
+    {% comment %} TABLE VIEW {% endcomment %}
+
+    <div id="tableView" class="table-responsive mt-2">
+      <table class="table table-hover table-striped align-middle mb-0">
+        <thead class="table-dark"> 
+          <tr>
+              <th><input type="checkbox" id="selectAll"> </th>
+              <th> Type </th>
+              <th> Principal ({{symbol}}) </th>
+              <th> Interest Rate (%) </th>
+              <th> Tenure (m) </th>
+              <th> Actions </th>
+          </tr>
+        </thead>
+      <tbody>
+        {% for loan in loans %}
+        <tr class="skeleton-row" data-loan-id="{{ loan.pk }}" data-status=" {{ loan.status}} ">
+          <td><input type="checkbox" class="row-select"></td>
+            <td> 
+                {% if loan.loan_type == 'home' %}
+                <i class="bi bi-house-door-fill fs-6 text-primary"></i>
+                {% elif loan.loan_type == 'car' %}
+                <i class="bi bi-car-front-fill fs-6 text-success"></i>
+                {% elif loan.loan_type == 'personal'%}
+                <i class="bi bi-file-earmark-person-fill fs-6 text-danger"></i>
+                {% elif loan.loan_type == 'credit' %}
+                <i class="bi bi-credit-card-fill fs-6 text-warning"></i>
+                {% else %}
+                <i class="bi bi-question-circle-fill fs-6 text-secondary"></i>
+                {% endif %}
+                {{ loan.get_loan_type_display }} 
+            </td>
+            <td>{{ loan.principal }}</td>
+            <td>{{ loan.interest }}</td>
+            <td>{{ loan.tenure }}</td>
+            <td> 
+                <a href="{% url 'loans:loan_detail' loan.pk%}" title="View Loan Details" class="btn btn-sm btn-secondary" data-bs-toggle="tooltip"> <i class="bi bi-eye"> </i></a>
+                <a href="{% url 'loans:loan_update' loan.pk%}" title="Edit Loan Details" class="btn btn-sm btn-primary" data-bs-toggle="tooltip"> <i class="bi bi-pen"></i></a>
+                <a onclick="deleteLoan('{{ loan.pk }}')" title="Delete Loan" class="btn btn-sm btn-danger"  data-bs-toggle="tooltip"><i class="bi bi-trash"></i></a>
+            </td>
+        </tr>
+        {% empty %}
+        <div class="col text-center py-5">
+          <img src="empty_image.jpg" alt="No Loans" class="mb-3" style="width:150px;">
+          <p class="text-muted"> You have no loans yet. Tap <strong> + </strong> to add. </p>
+        </div>
+        {% endfor %}
+        </tbody>
+      </table>
+  </div>
+
+  {% comment %} CARD VIEW {% endcomment %}
+    <div id="cardView" class="row row-cols-1 row-cols-sm-2 row-cols-md-3 g-4 mt-3" style="display:none;">
+        {% for loan in loans %}
+        <div class="col" data-loan-id="{{ loan.pk }}" data-status=" {{loan.status}} ">
+          <div class="card h-100 shadow-sm border-primary card-clickable skeleton-card">
+
+            <div class="card-header bg-primary text-white border-primary d-flex align-items-center justify-content-between">
+              <div class="d-flex align-items-center">
+                {% if loan.loan_type == 'home' %}
+                <i class="bi bi-house-door-fill fs-6 me-2"></i>
+                {% elif loan.loan_type == 'car' %}
+                <i class="bi bi-car-front-fill fs-6 me-2"></i>
+                {% elif loan.loan_type == 'personal'%}
+                <i class="bi bi-file-earmark-person-fill fs-6 me-2"></i>
+                {% elif loan.loan_type == 'credit' %}
+                <i class="bi bi-credit-card-fill fs-6 me-2"></i>
+                {% else %}
+                <i class="bi bi-question-circle-fill fs-6 me-2"></i>
+                {% endif %}
+                <h5 class="mb-0 text-uppercase">{{ loan.get_loan_type_display }}</h5>
+              </div>
+              <input type="checkbox" class="form-check-input row-select">
+            </div>
+
+            <div class="card-body">
+              <p class="mb-2"><strong>Principal:</strong> {{ symbol }}{{ loan.principal|floatformat:2 }}</p>
+              <p class="mb-2"><strong>Rate:</strong> {{ loan.interest|floatformat:2 }}%</p>
+              <p class="mb-2"><strong>Tenure:</strong> {{ loan.tenure}} m</p>
+              <span class="badge bg-success text-capitalize">Active </span>
+            </div>
+
+            <div class="card-footer bg-transparent border-0 d-flex justify-content-end">
+              <button class="btn btn-outline-primary btn-sm me-2" title="View Details" onclick="window.location.href='{% url 'loans:loan_detail' loan.pk %}'" data-bs-toggle="tooltip">
+                <i class="bi bi-eye"></i>
+              </button>
+
+              <button class="btn btn-outline-danger btn-sm delete-btn" title="Delete" onclick="deleteLoan('{{ loan.pk }}')" data-bs-toggle="tooltip">
+                <i class="bi bi-trash"></i>
+              </button>
+            </div>
+
+          </div>
+        </div>
+        {% empty %}
+        <div class="col text-center py-5">
+          <img src="/static/img/empty_state.svg" alt="No loans" class="mb-3" style="width:150px;">
+          <p class="text-muted">You have no loans yet. Tap <strong>+</strong> to add.</p>
+        </div>
+        {% endfor %}
+      </div>
+
+  </div>
+</div>
+{% comment %} Modal {% endcomment %}
+<div class="modal fade" id="deleteModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content text-center p-4">
+      <div class="modal-header">
+        <h4 class="modal-title">Loan Deletion</h4>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body">
+        <h5 class="mb-3">Are you sure you want to delete this loan?</h5>
+        <p class="text-muted mb-4">This action cannot be undone.</p>
+        <div class="d-flex justify-content-center gap-3">
+          <button class="btn btn-danger" id="confirmDeleteBtn">Delete</button>
+          <button class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+{% comment %} Removed two divs, if error look back </div> {% endcomment %}
+
+<style>
+.table {
+  border-radius: 10px;
+  overflow: hidden;
+}
+
+.table th {
+  background-color: #000000ff;
+  font-weight: 600;
+}
+
+.table-hover tbody tr:hover {
+  background-color: #f7faff;
+  transition: 0.2s;
+}
+
+.card-clickable {
+  cursor: pointer;
+  transition: transform .2s, box-shadow .2s;
+  border-width: 2px !important;
+}
+.card-clickable:hover {
+  transform: translateY(-5px);
+  box-shadow: 0 8px 16px rgba(0, 0, 0, 0.15) !important;
+}
+</style>
+
+<script>
+const tableToggle = document.getElementById('tableToggle')
+const cardToggle = document.getElementById('cardToggle')
+const tableView = document.getElementById('tableView')
+const cardView = document.getElementById('cardView')
+
+tableToggle.onclick = () => {
+  tableToggle.classList.add('active');
+  cardToggle.classList.remove('active');
+  tableView.style.display = 'block';
+  cardView.style.display  = 'none';
+}
+
+cardToggle.onclick = () => {
+  cardToggle.classList.add('active');
+  tableToggle.classList.remove('active');
+  tableView.style.display = 'none';
+  cardView.style.display   = 'flex';
+}
+
+const selectAll = document.getElementById("selectAll");
+const rowSelects = document.getElementById('.row-select');
+const bulkDelete = document.getElementById('bulkDelete')
+
+  {% comment %} Tooltips enabling {% endcomment %}
+var tooltipTriggerList = [].slice.call(document.querySelectorAll('[data-bs-toggle="tooltip"]'))
+var tooltipList = tooltipTriggerList.map(function (tooltipTriggerEl) {
+  return new bootstrap.Tooltip(tooltipTriggerEl)
+})
+
+{% comment %} Bootstrap Modal (loan deletion) {% endcomment %}
+let loanToDelete = null;
+
+function deleteLoan(loanId) {
+  loanToDelete = loanId;
+  const modal = new bootstrap.Modal(document.getElementById('deleteModal'));
+  modal.show();
+}
+
+document.getElementById('confirmDeleteBtn').addEventListener('click', () => {
+  if (loanToDelete) {
+    window.location.href = `/loans/${loanToDelete}/delete/`;
+  }
+});
+
+function exportCSV() {
+  window.location.href = "/loans/export_csv/";
+}
+
+{% comment %} Search Bar {% endcomment %}
+const searchInput  = document.getElementById("search_loan");
+const tableRows = document.querySelectorAll('#tableView tbody tr[data-status]');
+const cardItems = document.querySelectorAll('#cardView .col[data-status]');
+
+function applyFilter() {
+  const term = searchInput.value.toLowerCase();
+  tableRows.forEach(r => {
+    const txt = r.innerText.toLowerCase();
+    r.style.display = txt.includes(term) ? 'table-row' : 'None';
+  })
+
+  cardItems.forEach(c => {
+    const txt = c.innerText.toLowerCase();
+    c.style.display = txt.includes(term) ? '' : 'None';
+  })
+}
+
+searchInput.oninput = applyFilter;
+
+  setTimeout(() => {
+    document.querySelectorAll('.skeleton-row').forEach(row => row.classList.remove('skeleton-row'));
+    document.querySelectorAll('.skeleton-card').forEach(card => card.classList.remove('skeleton-card'));
+  }, 500);
+
+</script>
+
+{% endblock %}

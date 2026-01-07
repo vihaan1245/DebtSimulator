@@ -1,0 +1,260 @@
+{%  extends "base.html"    %}
+{%  block content   %}
+<h1 class="ms-3"> Loan Details Page </h1>
+
+<div class="container-fluid mt-3">
+    <div class="row">
+        <div class="col-4">
+            <div class="card shadow-sm mb-6">
+                <div class="card-body border border-success rounded">
+                    <h2 class="card-title mb-3"> {{loan.get_loan_type_display}} </h2>
+                    <ul class="list-unstyled mb-0">
+                        <li> <strong> Principal :</strong> {{symbol}}{{loan.principal}} </li>
+                        <li> <strong> Interest Rate : </strong>{{loan.interest}}% </li>
+                        <li> <strong> Tenure : </strong> {{loan.tenure}}m </li>
+                        <li> <strong> EMI : </strong> {{symbol}}{{loan.emi}} </li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+        <div class="col-8">
+            <div class="card shadow-sm mb-6">
+                <div class="card body border border-primary rounded">
+                    <h2 class="card-title mb-3 align-center ms-3 mt-1"> Lump Sum Prepayment Simulation </h2>
+                    <div class="row">
+                        <div class="col-4">
+                            <label class="form-label sm mb-3 ms-3" id="LumpSumAmountLabel">
+                                
+                            </labeL>
+                            {% widthratio loan.principal 20 4 as divided %}
+                            <input class="form-control ms-3 mb-3" name="lumpSumpercentage" id="lumpSumpercentage" type="number" value="{{divided}}">
+                            <div class="lumpSum_information ms-3" id="lumpSum_information">
+                            </div>
+                        </div>
+                        <div class="col-4">
+                            <label class="form-label sm mb-3 ms-3" id="LumpSumTenureLabel"> 
+                                
+                            </labeL>
+                            <input class="form-control ms-3 mb-3" name="lumpSumptenure" id="lumpSumptenure" type="number" value="12">
+                        </div>
+                        <div class="col-4">
+                            <button class="btn btn-lg btn-secondary mb-3 ms-5 mt-4" id="Simulater" onClick="lumpSumCalculation()"> <b> Simulate </b> </button>
+                        </div>
+                    </div>
+
+                    <div class="row">
+                        <div class="col-6 mt-3">
+                            <canvas id="PostPieChart" height="140" width="140"></canvas>
+                        </div>
+
+                        <div class="col-6">
+                            <canvas id="PoststackedBarChart" height="140" width="140"></canvas>
+                        </div>
+                    </div> 
+
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+#Simulater:hover {
+    background-color: #e9f1fb;
+    transform: translateY(-2px);
+    box-shadow: 0 4px 10px rgba(38, 154, 73, 0.08);
+}
+</style>
+
+<script>
+let pieChartInstance = null;
+let stackedBarChartInstance = null;
+
+document.getElementById("lumpSum_information").innerHTML = "";
+document.getElementById("LumpSumTenureLabel").innerText = `Payment after how many months (12 - {{loan.tenure}})`;
+const principal = {{loan.principal}}
+var interest_rate = {{loan.interest}}
+var updated_interest_rate = interest_rate/(12*100)
+const tenure = {{loan.tenure}}
+var emi = {{loan.emi}}
+document.getElementById("LumpSumAmountLabel").innerText = `Lump-Sum Amount ({{symbol}} ${(0.15*principal)} - {{symbol}} ${(0.30*principal)})`;
+
+function lumpSumCalculation() {
+    let lumpSum_principal = document.getElementById("lumpSumpercentage").value;
+    let payment_tenure = document.getElementById("lumpSumptenure").value;
+
+    if (isNaN(lumpSum_principal) || isNaN(payment_tenure)) {
+        document.getElementById("lumpSum_information").innerHTML = `<p class="fs-6 text-danger"> <i> Please enter valid numeric values. </i> </p>`
+        return;
+    }
+
+    if (lumpSum_principal < (0.15 * principal) || lumpSum_principal > (0.30*principal)) {
+        document.getElementById("lumpSum_information").innerHTML = `<p class="fs-6 text-danger"> <i> Enter a value between 15% (${0.15 * principal}) and 30% (${0.30 * principal}) of ${principal} </i> </p> `;
+        return;
+    }
+
+    if (payment_tenure < 12 || payment_tenure > tenure) {
+        document.getElementById("lumpSum_information").innerHTML = `<p class="fs-6 text-danger"> <i> Enter a tenure between 12 to ${tenure} months </i> </p>`;
+        return;
+    }
+
+    var outstanding_principal = principal * (Math.pow(1+updated_interest_rate, payment_tenure)) - (emi * (Math.pow(1 + updated_interest_rate, payment_tenure) - 1) / updated_interest_rate);
+    var new_principal = (outstanding_principal - lumpSum_principal);
+
+    const new_tenure = Math.ceil((Math.log(emi/(emi-(new_principal*updated_interest_rate))))/(Math.log(1+updated_interest_rate)));
+    
+    var original_interest = (emi * tenure) - principal;
+    var interest_paid = (emi * payment_tenure) - (principal - outstanding_principal);
+    var interest_remaining = (emi * new_tenure) - new_principal;
+    var new_interest = (interest_paid + interest_remaining).toFixed(2);
+    var interest_saved = original_interest - new_interest;
+
+    if (new_principal <= 0) {
+        document.getElementById("lumpSum_information").innerHTML = `<p style="color:green;">Congratulations 🎉 You have fully repaid your loan with this prepayment!</p>`;
+        return;
+    }
+
+    document.getElementById("lumpSum_information").innerHTML = `<h6> EMI (unchanged) : <strong> {{symbol}}${emi} </strong></h6>
+    <h6> Lump-Sum Paid at month ${payment_tenure} : {{symbol}}${lumpSum_principal} </h6>
+    <h6> New Tenure Left : ${new_tenure} (Saved <strong> ${tenure- payment_tenure - new_tenure} months</strong>) </h6> 
+    <h6> Total Interest Saved : <strong> {{symbol}}${interest_saved.toFixed(2)} </strong> </h6>`;
+
+    display_pie_chart(principal, new_interest);
+    display_stacked_bar_chart(principal, interest_rate, tenure, payment_tenure, emi, lumpSum_principal); 
+}
+
+function display_pie_chart(principal, interest) {
+    console.log(principal, interest)
+    var myContext = document.getElementById("PostPieChart").getContext('2d');
+    var xValues = ["Principal", "Interest Paid"];
+    var yValues = [principal, interest];
+    var barColors = [
+    "#b91d47",
+    "#00aba9",  
+    ];
+
+    if (pieChartInstance) {
+        pieChartInstance.destroy();
+        pieChartInstance = null;
+    }
+
+    pieChartInstance = new Chart(myContext, {
+    type: "doughnut",
+    data: {
+        labels: xValues,
+        datasets: [{
+        backgroundColor: barColors,
+        data: yValues
+        }]
+    },
+    options: {
+        title: {
+        display: true,
+        text: "Principal vs Total Interest Paid (Post-Prepayment)"
+        }
+    }
+    });
+}
+
+function display_stacked_bar_chart(principal, interest_rate, tenure, payment_tenure, EMI, lumpSUM) {
+    principal = Number(principal);
+    interest_rate = Number(interest_rate);
+    tenure = Number(tenure);
+    payment_tenure = Number(payment_tenure);
+    EMI = Number(EMI);
+    lumpSUM = Number(lumpSUM);
+    
+    const out_principal = []
+    const interest_paid = []
+    const year_labels = []
+
+    var total_money_paid = []
+    var temp_principal = 0
+    var temp_interest = 0
+    var temp_total_money = 0
+    let cumulative_total = 0
+    let outstanding = principal
+    let j = 1
+    
+    for(let i=1; i<=tenure; i++) {
+        if (outstanding <= 0) break;
+
+        const interest = outstanding*(interest_rate/1200);
+        const principal_part = EMI - interest;
+        
+        temp_principal = temp_principal + principal_part;
+        temp_interest = temp_interest + interest;
+        outstanding = outstanding-principal_part;
+        
+        if (i == payment_tenure) {
+            outstanding -= lumpSUM;
+            temp_principal += lumpSUM;
+
+            if (outstanding < 0) outstanding = 0;
+        }
+
+        if(i % 12 == 0) {
+            temp_total_money = temp_principal + temp_interest;
+            cumulative_total += temp_total_money;
+
+            out_principal.push(+temp_principal.toFixed(2));
+            interest_paid.push(+temp_interest.toFixed(2));
+            year_labels.push("Year " + j++) 
+
+            total_money_paid.push(cumulative_total.toFixed(2))
+            temp_principal = 0;
+            temp_interest = 0;
+        }
+    }
+    
+    if (temp_principal < 0 || temp_interest > 0) {
+        out_principal.push(+temp_principal.toFixed(2));
+        interest_paid.push(+temp_interest.toFixed(2));
+        year_labels.push("Year " + j + " (Partial)");
+    }
+
+
+    var myContext = document.getElementById("PoststackedBarChart").getContext('2d');
+    if (stackedBarChartInstance) {
+        stackedBarChartInstance.destroy();
+        stackedBarChartInstance = null;
+    }
+
+    stackedBarChartInstance = new Chart(myContext, {
+            type: 'bar',
+            data: {
+                labels: year_labels,
+                datasets: [{
+                    label: 'Principal Amount in {{symbol}}',
+                    backgroundColor: "blue",
+                    data: out_principal,
+                }, {
+                    label: 'Interest Amount in {{symbol}}',
+                    backgroundColor: "red",
+                    data: interest_paid,
+                }],
+            },
+            options: {
+                plugins: {
+                    title: {
+                        display: true,
+                        text: 'Principal Paid vs Interest Paid over Tenure (Post Prepayment)'
+                    }
+                },
+                responsive : true,
+                maintainAspectRatio : false,
+                scales: {
+                    xAxes: [{
+                        stacked: true
+                    }],
+                    yAxes: [{
+                        stacked: true
+                    }]
+                }
+            }
+        });
+}
+
+</script>
+
+{% endblock %}
